@@ -44,11 +44,48 @@
     .voucher-cta {
       will-change: transform, box-shadow;
     }
+    .treasure-burst-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 45;
+    }
+    .gold-coin {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 28%, #fffbeb 0%, #fef08a 26%, #fbbf24 58%, #d97706 88%, #92400e 100%);
+      border: 2px solid #fef9c3;
+      box-shadow: inset 0 0 0 2px rgba(180, 83, 9, 0.45), 0 4px 12px rgba(245, 158, 11, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #92400e;
+      font-weight: 900;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+    .gold-glint {
+      position: absolute;
+      color: #fef9c3;
+      text-shadow: 0 0 10px #fde047, 0 0 18px #f59e0b;
+      font-weight: 900;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+    .treasure-glow {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(254, 249, 195, 0.96) 0%, rgba(251, 191, 36, 0.62) 38%, rgba(245, 158, 11, 0) 72%);
+      will-change: transform, opacity;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-400/30">
   <!-- 全螢幕動態粒子層 -->
   <div id="particle-layer" class="particle-layer" aria-hidden="true"></div>
+  <!-- 全螢幕黃金寶盒金幣噴發層 -->
+  <div id="treasure-burst-layer" class="treasure-burst-layer" aria-hidden="true"></div>
 
   <div id="app-wrapper" class="max-w-6xl mx-auto px-4 py-5 sm:py-7 relative z-30">
     <!-- 頂部控制列 -->
@@ -70,6 +107,9 @@
         <button id="btn-toggle-editor" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/80 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition">
           🎛️ 切換側邊測試面板
         </button>
+        <button id="btn-toggle-sound" type="button" title="開啟或靜音開箱亮晶晶金幣音效" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold border border-amber-400/40 cursor-pointer transition">
+          🔊 音效開
+        </button>
         <button id="btn-save-html" type="button" title="將目前修改的預設文字與設定另存為原檔名 HTML 覆蓋舊檔" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow cursor-pointer transition inline-flex items-center gap-1">
           <span>⚙️</span><span>另存新檔</span>
         </button>
@@ -79,13 +119,28 @@
     <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- 左側：主題與文案即時測試控制台 -->
       <aside id="editor-panel" class="lg:col-span-5 bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl p-4 sm:p-5 space-y-4">
-        <div>
-          <div class="text-xs font-bold text-amber-300 mb-2">1. 切換賀卡主題風格（即時更新動畫配色與底圖）</div>
-          <div id="theme-buttons" class="grid grid-cols-2 gap-2"></div>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-amber-300">1. 主題卡面與雲端底圖選擇（一鍵同步配色與專屬文案）</div>
+            <span id="bg-fallback-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">已啟用備援底圖</span>
+          </div>
+          <div id="card-gallery-grid" class="grid grid-cols-3 gap-2"></div>
+          <div class="flex items-center gap-1.5">
+            <input id="inp-bg-url" type="url" placeholder="可自訂 Google 雲端圖片連結（留空或破圖自動改用內建底圖）" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <button id="btn-clear-bg" type="button" title="改用內建純色漸層備援底圖" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-bold border border-white/15 cursor-pointer transition whitespace-nowrap">內建圖</button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span>文字襯底透明度</span>
+            <input id="inp-opacity" type="range" min="0" max="92" step="4" value="80" class="flex-1 accent-amber-400">
+            <span id="opacity-readout" class="w-9 text-right font-bold text-amber-300">80%</span>
+          </div>
         </div>
 
         <div class="border-t border-white/10 pt-3 space-y-2.5">
-          <div class="text-xs font-bold text-amber-300">2. 自訂客戶與套印文字（修改即時生效）</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-amber-300">2. 自訂客戶與套印文字（各圖卡獨立記憶）</div>
+            <span id="active-card-pill" class="px-2 py-0.5 rounded-full bg-white/10 text-amber-200 text-[10px] font-bold">🎂 生日蛋糕</span>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] text-slate-300 mb-1">客戶姓名</label>
@@ -101,7 +156,7 @@
             <input id="inp-title" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
           </div>
           <div class="space-y-1.5">
-            <label class="block text-[11px] text-slate-300">祝福語（3 行逐行淡入動畫）</label>
+            <label class="block text-[11px] text-slate-300">祝福語（主標題結束後逐字動畫出現）</label>
             <input id="inp-line1" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
             <input id="inp-line2" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
             <input id="inp-line3" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
@@ -119,18 +174,7 @@
         </div>
 
         <div class="border-t border-white/10 pt-3 space-y-2">
-          <div class="text-xs font-bold text-amber-300">3. 雲端底圖庫快選與襯底透明度</div>
-          <div id="cloud-preset-buttons" class="grid grid-cols-3 gap-1.5"></div>
-          <input id="inp-bg-url" type="url" placeholder="可貼上 Google 雲端圖片分享連結（留空用內建主題底圖）" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-xs text-white placeholder:text-slate-400">
-          <div class="flex items-center gap-2 text-xs text-slate-300">
-            <span>文字襯底透明度</span>
-            <input id="inp-opacity" type="range" min="0" max="92" step="4" value="80" class="flex-1 accent-amber-400">
-            <span id="opacity-readout" class="w-9 text-right font-bold text-amber-300">80%</span>
-          </div>
-        </div>
-
-        <div class="border-t border-white/10 pt-3 space-y-2">
-          <div class="text-xs font-bold text-emerald-300">4. 未來部署專屬網址預覽（GitHub Pages / Cloudflare Pages / GAS）</div>
+          <div class="text-xs font-bold text-emerald-300">3. 未來部署專屬網址預覽（GitHub Pages / Cloudflare Pages / GAS）</div>
           <div class="flex gap-2">
             <button id="btn-copy-demo-param" type="button" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition">
               📋 複製目前卡片專屬參數網址
@@ -182,21 +226,48 @@
               <div id="card-hero" class="relative rounded-xl overflow-hidden border border-amber-300/70 min-h-[430px] sm:min-h-[450px] flex items-start justify-center px-3.5 pt-4 pb-28 sm:px-4 sm:pt-5 sm:pb-32">
                 <img id="card-bg-img" src="" alt="主題賀卡底圖" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover">
                 <div id="card-glass-box" class="relative z-10 w-full rounded-xl px-4 py-3.5 sm:px-5 sm:py-4 text-center backdrop-blur-sm border shadow-lg">
-                  <div class="text-left mb-2 card-anim-item">
-                    <span id="card-name-pill" class="inline-block px-3 py-1 rounded-lg border font-bold text-sm serif-tc">王小明 您好：</span>
+                  <div id="card-name-wrap" class="text-left mb-2.5">
+                    <span id="card-name-pill" class="inline-block px-3 py-1 rounded-lg border font-black text-base tracking-wide serif-tc">王小明 您好：</span>
                   </div>
-                  <h2 id="card-title-text" class="serif-tc font-black text-lg sm:text-xl tracking-wide mb-2 leading-snug card-anim-item">🎂 祝您生日快樂，平安健康</h2>
-                  <div class="space-y-1.5 text-sm font-semibold leading-relaxed">
-                    <p id="card-line1" class="card-anim-item"></p>
-                    <p id="card-line2" class="card-anim-item"></p>
-                    <p id="card-line3" class="card-anim-item"></p>
+                  <h2 id="card-title-text" class="serif-tc font-black text-lg sm:text-xl tracking-wide mb-2 leading-snug inline-block">🎂 祝您生日快樂，平安健康</h2>
+                  <div class="space-y-1 text-sm font-bold leading-relaxed mb-3">
+                    <p id="card-line1"></p>
+                    <p id="card-line2"></p>
+                    <p id="card-line3"></p>
                   </div>
-                  <div id="card-signature" class="serif-tc font-bold text-sm tracking-widest mt-3 pt-2.5 border-t border-dashed card-anim-item">南山人壽 李仲平</div>
+                  <!-- 貼心使用小提醒（框架與標題先一次出現，下方段落再依序浮現） -->
+                  <div id="card-reminder-box" class="rounded-xl px-3 py-2.5 mb-2.5 text-left border" style="background:rgba(255,253,247,0.93);border-color:#dcc289;box-shadow:inset 0 0 0 2px rgba(255,253,247,0.9), inset 0 0 0 3px rgba(212,175,101,0.45);">
+                    <div id="card-rem-header" class="flex items-center justify-center gap-2 mb-2">
+                      <span class="flex-1 max-w-[36px] h-px" style="background:linear-gradient(90deg,transparent,#d4af65);"></span>
+                      <span id="card-rem-title" class="text-xs font-black tracking-wider" style="color:#8b1e16;">貼心使用小提醒</span>
+                      <span class="flex-1 max-w-[36px] h-px" style="background:linear-gradient(270deg,transparent,#d4af65);"></span>
+                    </div>
+                    <div class="reminder-para-item flex items-start gap-2 mb-1.5">
+                      <span class="text-base leading-none mt-0.5">☀️</span>
+                      <div>
+                        <div id="card-rem1-title" class="text-xs font-extrabold text-slate-900">手機螢幕亮度請開最大</div>
+                        <div id="card-rem1-desc" class="text-[11px] text-slate-600 leading-snug">結帳出示條碼時掃描會更順暢。</div>
+                      </div>
+                    </div>
+                    <div class="reminder-para-item flex items-start gap-2">
+                      <span class="text-base leading-none mt-0.5">🎁</span>
+                      <div>
+                        <div id="card-rem2-title" class="text-xs font-extrabold text-slate-900">禮券請儘速使用完畢</div>
+                        <div id="card-rem2-desc" class="text-[11px] text-slate-600 leading-snug">最好一次折抵用完，別留餘額喔！</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-center gap-2 my-1.5 opacity-75 card-post-item">
+                    <span class="w-10 h-px" style="background:linear-gradient(90deg,transparent,#c89b4b);"></span>
+                    <span class="text-[10px]" style="color:#c89b4b;">❖</span>
+                    <span class="w-10 h-px" style="background:linear-gradient(270deg,transparent,#c89b4b);"></span>
+                  </div>
+                  <div id="card-signature" class="serif-tc font-extrabold text-sm tracking-widest card-post-item">南山人壽 李仲平</div>
                 </div>
               </div>
 
               <!-- 下半部：電子禮券領取區（支援單張與多張禮券） -->
-              <div class="mt-3.5 rounded-xl p-3.5 text-center border card-anim-item" style="background:#fffcf4;border-color:#d4af65;">
+              <div class="mt-3.5 rounded-xl p-3.5 text-center border card-post-item" style="background:#fffcf4;border-color:#d4af65;">
                 <div class="text-xs font-extrabold tracking-wider mb-2" style="color:#8b1e16;">🎁 專屬電子禮券領取</div>
                 <div id="card-vouchers-container" class="space-y-2">
                   <a id="card-voucher-btn" href="https://drive.google.com/" target="_blank" rel="noopener noreferrer"
@@ -206,7 +277,6 @@
                     <span class="text-base">›</span>
                   </a>
                 </div>
-                <p id="card-footer-hint" class="text-[11px] mt-2" style="color:#7a6248;">點擊上方按鈕，即可直接開啟您的專屬電子禮券</p>
               </div>
             </article>
             <!-- 客戶正式模式底部精簡重播鈕（置中於卡片正下方，拆封後才顯示） -->
@@ -323,35 +393,57 @@
         }
       };
 
+      const CLOUD_PRESETS = [
+        { id: 'birthday_cake', label: '🎂 生日蛋糕', tag: '生日禮', themeId: 'birthday', url: 'https://drive.google.com/file/d/1Cnb5vOHUr1uIuloETNMZA9gpQw-xopgY/view?usp=drivesdk', title: '🎂 祝您生日快樂・平安健康', line1: '在這屬於您的特別日子裡，', line2: '獻上一份小小的生日心意與祝福，', line3: '願您新的一歲事事順心、天天開心！' },
+        { id: 'dragon_boat', label: '🐉 端午龍舟', tag: '三節禮', themeId: 'three_festivals', url: 'https://drive.google.com/file/d/1qgJwG18jM5nURbLEYeowg6gQFJKFy3r3/view', title: '🐉 端午安康・粽夏平安', line1: '五月端陽粽飄香，龍舟競渡慶安康，', line2: '感謝您一路以來的信任與支持，', line3: '祝福您與家人端午佳節愉快、闔家平安！' },
+        { id: 'mid_autumn', label: '🌕 中秋明月', tag: '三節禮', themeId: 'three_festivals', url: 'https://drive.google.com/file/d/1juaebpeBTvPRLXXglthRARELxlCCC_4x/view', title: '🌕 花好月圓・中秋佳節愉快', line1: '月圓人團圓，桂花飄香表心意，', line2: '奉上中秋專屬電子小禮，', line3: '祝您中秋佳節愉快、闔家平安圓滿！' },
+        { id: 'lunar_new_year', label: '🧨 春節炮竹', tag: '年節禮', themeId: 'year_end', url: 'https://drive.google.com/file/d/1aFCH6EhlCUePTH9XyJXL-JJ6awpoO8d2/view?usp=drivesdk', title: '🧨 恭賀新禧・新春納福', line1: '爆竹聲中迎新春，萬象更新好運來，', line2: '感謝您一直以來的支持與肯定，', line3: '敬祝您新春大吉、財源廣進、平安順心！' },
+        { id: 'annual_gratitude', label: '🎁 感恩禮物', tag: '年節禮', themeId: 'year_end', url: 'https://drive.google.com/file/d/1MWemO_DhO-1eHBCGN4chWzERVj_wGt3p/view?usp=drivesdk', title: '預祝您2027 新年快樂・感謝有您', line1: '感謝這一直以來的信任與支持，', line2: '奉上年度感恩禮，', line3: '祝您新的一年平安順心、萬事如意！' },
+        { id: 'christmas_reindeer', label: '🦌 聖誕麋鹿', tag: '專案禮', themeId: 'project_care', url: 'https://drive.google.com/file/d/16IcXyzy-1Y_-7xFwRTBntegFfUlxy3_y/view', title: '🦌 聖誕快樂・溫馨祝福', line1: '叮叮噹噹迎佳節，麋鹿馬車載滿暖心意，', line2: '感謝您這一年的相伴與信賴，', line3: '祝您聖誕快樂、平安喜樂、幸福滿盈！' }
+      ];
+
+      function findPresetById(pid) {
+        for (let i = 0; i < CLOUD_PRESETS.length; i++) {
+          if (CLOUD_PRESETS[i].id === pid) return CLOUD_PRESETS[i];
+        }
+        return null;
+      }
+
+      function findPresetByBgUrl(rawUrl) {
+        const u = String(rawUrl || '').trim();
+        if (!u) return null;
+        const norm = convertDriveUrl(u);
+        for (let i = 0; i < CLOUD_PRESETS.length; i++) {
+          if (CLOUD_PRESETS[i].url === u || convertDriveUrl(CLOUD_PRESETS[i].url) === norm) {
+            return CLOUD_PRESETS[i];
+          }
+        }
+        return null;
+      }
+
       const state = {
-        themeId: 'birthday',
+        activePresetId: CLOUD_PRESETS[0].id,
+        themeId: CLOUD_PRESETS[0].themeId,
         name: '王小明',
         sig: '南山人壽 李仲平',
-        title: THEMES.birthday.title,
-        line1: THEMES.birthday.line1,
-        line2: THEMES.birthday.line2,
-        line3: THEMES.birthday.line3,
+        title: CLOUD_PRESETS[0].title,
+        line1: CLOUD_PRESETS[0].line1,
+        line2: CLOUD_PRESETS[0].line2,
+        line3: CLOUD_PRESETS[0].line3,
         store: '7-11',
         amount: '100元',
         voucherUrl: 'https://drive.google.com/',
-        customBgUrl: '',
-        footerHint: '點擊上方按鈕，即可直接開啟您的專屬電子禮券',
+        customBgUrl: CLOUD_PRESETS[0].url,
+        footerHint: '',
         textPosition: 'top',
         textTheme: 'crimson',
         vouchers: [],
         opacity: 80,
         opened: false,
-        isClientMode: false
+        isClientMode: false,
+        bgFallbackActive: false,
+        soundEnabled: true
       };
-
-      const CLOUD_PRESETS = [
-        { label: '🎂 生日蛋糕', themeId: 'birthday', url: 'https://drive.google.com/file/d/1Cnb5vOHUr1uIuloETNMZA9gpQw-xopgY/view?usp=drivesdk' },
-        { label: '🐉 端午龍舟', themeId: 'three_festivals', url: 'https://drive.google.com/file/d/1qgJwG18jM5nURbLEYeowg6gQFJKFy3r3/view' },
-        { label: '🌕 中秋明月', themeId: 'three_festivals', url: 'https://drive.google.com/file/d/1juaebpeBTvPRLXXglthRARELxlCCC_4x/view' },
-        { label: '🧨 春節炮竹', themeId: 'year_end', url: 'https://drive.google.com/file/d/1aFCH6EhlCUePTH9XyJXL-JJ6awpoO8d2/view?usp=drivesdk' },
-        { label: '🎁 感恩禮物', themeId: 'year_end', url: 'https://drive.google.com/file/d/1MWemO_DhO-1eHBCGN4chWzERVj_wGt3p/view?usp=drivesdk' },
-        { label: '🦌 聖誕麋鹿', themeId: 'project_care', url: 'https://drive.google.com/file/d/16IcXyzy-1Y_-7xFwRTBntegFfUlxy3_y/view' }
-      ];
 
       function escapeHtml(str) {
         return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -373,6 +465,20 @@
                   if (tt.line3 !== undefined) THEMES[tid].line3 = String(tt.line3);
                 }
               });
+            }
+            if (saved.cardTexts && typeof saved.cardTexts === 'object') {
+              CLOUD_PRESETS.forEach(function (p) {
+                const ct = saved.cardTexts[p.id];
+                if (ct && typeof ct === 'object') {
+                  if (ct.title !== undefined) p.title = String(ct.title);
+                  if (ct.line1 !== undefined) p.line1 = String(ct.line1);
+                  if (ct.line2 !== undefined) p.line2 = String(ct.line2);
+                  if (ct.line3 !== undefined) p.line3 = String(ct.line3);
+                }
+              });
+            }
+            if (saved.activePresetId && findPresetById(saved.activePresetId)) {
+              state.activePresetId = saved.activePresetId;
             }
             if (saved.themeId && THEMES[saved.themeId]) state.themeId = saved.themeId;
             if (saved.name !== undefined) state.name = String(saved.name);
@@ -457,6 +563,17 @@
             }
             if (decoded.bg) state.customBgUrl = expandDriveBgUrl(decoded.bg);
             else if (decoded.customBgUrl) state.customBgUrl = String(decoded.customBgUrl);
+            else state.customBgUrl = '';
+            const matchedPreset = findPresetByBgUrl(state.customBgUrl);
+            if (matchedPreset) {
+              state.activePresetId = matchedPreset.id;
+              if (!decoded.ti && !decoded.title) state.title = matchedPreset.title;
+              if (decoded.l1 === undefined && decoded.line1 === undefined) state.line1 = matchedPreset.line1;
+              if (decoded.l2 === undefined && decoded.line2 === undefined) state.line2 = matchedPreset.line2;
+              if (decoded.l3 === undefined && decoded.line3 === undefined) state.line3 = matchedPreset.line3;
+            } else {
+              state.activePresetId = '';
+            }
             if (decoded.op !== undefined) state.opacity = Number(decoded.op);
             else if (decoded.opacity !== undefined) state.opacity = Number(decoded.opacity);
           }
@@ -466,16 +583,19 @@
       let activeTimeline = null;
       let pulseTween = null;
       let particleTweens = [];
+      let treasureTweens = [];
+      let sharedAudioCtx = null;
 
       const els = {
-        themeButtons: document.getElementById('theme-buttons'),
+        cardGalleryGrid: document.getElementById('card-gallery-grid'),
+        btnClearBg: document.getElementById('btn-clear-bg'),
+        bgFallbackBadge: document.getElementById('bg-fallback-badge'),
+        activeCardPill: document.getElementById('active-card-pill'),
         devHeader: document.getElementById('dev-header'),
-        cloudPresetButtons: document.getElementById('cloud-preset-buttons'),
         clientReplayBar: document.getElementById('client-replay-bar'),
         btnClientReplay: document.getElementById('btn-client-replay'),
         cardHero: document.getElementById('card-hero'),
         cardVouchersContainer: document.getElementById('card-vouchers-container'),
-        cardFooterHint: document.getElementById('card-footer-hint'),
         editorPanel: document.getElementById('editor-panel'),
         stageCol: document.getElementById('stage-col'),
         stageBg: document.getElementById('stage-bg'),
@@ -488,6 +608,8 @@
         waxSealBtn: document.getElementById('wax-seal-btn'),
         cardShell: document.getElementById('card-shell'),
         cardBgImg: document.getElementById('card-bg-img'),
+        cardReminderBox: document.getElementById('card-reminder-box'),
+        cardNameWrap: document.getElementById('card-name-wrap'),
         cardGlassBox: document.getElementById('card-glass-box'),
         cardNamePill: document.getElementById('card-name-pill'),
         cardTitle: document.getElementById('card-title-text'),
@@ -498,6 +620,8 @@
         cardVoucherBtn: document.getElementById('card-voucher-btn'),
         cardVoucherLabel: document.getElementById('card-voucher-label'),
         particleLayer: document.getElementById('particle-layer'),
+        treasureBurstLayer: document.getElementById('treasure-burst-layer'),
+        btnToggleSound: document.getElementById('btn-toggle-sound'),
         inpName: document.getElementById('inp-name'),
         inpSig: document.getElementById('inp-sig'),
         inpTitle: document.getElementById('inp-title'),
@@ -521,6 +645,212 @@
         if (pulseTween && pulseTween.kill) { pulseTween.kill(); pulseTween = null; }
         particleTweens.forEach(function (tw) { if (tw && tw.kill) tw.kill(); });
         particleTweens = [];
+        treasureTweens.forEach(function (tw) { if (tw && tw.kill) tw.kill(); });
+        treasureTweens = [];
+        if (els.treasureBurstLayer) els.treasureBurstLayer.innerHTML = '';
+      }
+
+      // 2.5 秒「打開黃金寶盒＋亮晶晶金幣散落」Web Audio 合成音效（免外部音檔，點擊當下即時觸發）
+      function playGoldenTreasureSound() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          const ctx = sharedAudioCtx;
+          const now = ctx.currentTime;
+
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.32, now + 0.04);
+          master.gain.setValueAtTime(0.30, now + 2.00);
+          master.gain.exponentialRampToValueAtTime(0.0008, now + 2.5);
+          master.connect(ctx.destination);
+
+          // 1. 黃金寶盒開啟魔幻豎琴／亮晶晶琶音（涵蓋 0.0s ~ 2.45s）
+          const sparkleNotes = [
+            { f: 1046.5, t: 0.00, d: 0.65 },
+            { f: 1318.5, t: 0.09, d: 0.65 },
+            { f: 1568.0, t: 0.18, d: 0.70 },
+            { f: 2093.0, t: 0.28, d: 0.75 },
+            { f: 2349.3, t: 0.42, d: 0.70 },
+            { f: 2637.0, t: 0.58, d: 0.75 },
+            { f: 3136.0, t: 0.76, d: 0.80 },
+            { f: 2637.0, t: 1.02, d: 0.68 },
+            { f: 3136.0, t: 1.28, d: 0.70 },
+            { f: 3520.0, t: 1.56, d: 0.68 },
+            { f: 4186.0, t: 1.84, d: 0.64 }
+          ];
+          sparkleNotes.forEach(function (n) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.f, now + n.t);
+            g.gain.setValueAtTime(0.0001, now + n.t);
+            g.gain.linearRampToValueAtTime(0.18, now + n.t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(2.5, n.t + n.d));
+            osc.connect(g);
+            g.connect(master);
+            osc.start(now + n.t);
+            osc.stop(now + Math.min(2.52, n.t + n.d + 0.02));
+          });
+
+          // 2. 清脆金幣叮噹散落聲（22 聲金屬高頻雙諧波，均勻分布於 2.5 秒內）
+          for (let i = 0; i < 22; i++) {
+            const t = 0.05 + (i / 22) * 2.12 + (Math.random() * 0.06);
+            if (t >= 2.42) continue;
+            const baseFreq = 2500 + Math.random() * 2100;
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const cg = ctx.createGain();
+            osc1.type = 'triangle';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(baseFreq, now + t);
+            osc2.frequency.setValueAtTime(baseFreq * 1.53, now + t);
+            cg.gain.setValueAtTime(0.0001, now + t);
+            cg.gain.linearRampToValueAtTime(0.13, now + t + 0.006);
+            cg.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(2.5, t + 0.26));
+            osc1.connect(cg);
+            osc2.connect(cg);
+            cg.connect(master);
+            osc1.start(now + t);
+            osc2.start(now + t);
+            osc1.stop(now + Math.min(2.52, t + 0.28));
+            osc2.stop(now + Math.min(2.52, t + 0.28));
+          }
+
+          // 3. 溫暖金光和弦墊底（寶盒打開氛圍，持續 2.5 秒）
+          [523.25, 659.25, 783.99].forEach(function (freq) {
+            const pad = ctx.createOscillator();
+            const pg = ctx.createGain();
+            pad.type = 'triangle';
+            pad.frequency.setValueAtTime(freq, now);
+            pg.gain.setValueAtTime(0.0001, now);
+            pg.gain.linearRampToValueAtTime(0.075, now + 0.14);
+            pg.gain.exponentialRampToValueAtTime(0.0001, now + 2.48);
+            pad.connect(pg);
+            pg.connect(master);
+            pad.start(now);
+            pad.stop(now + 2.52);
+          });
+        } catch (e) {}
+      }
+
+      // 2.5 秒「黃金寶盒噴發黃澄澄金色錢幣散滿全螢幕」60fps GSAP 動畫
+      function launchGoldenCoinBurst() {
+        if (!els.treasureBurstLayer || !hasGsap()) return;
+        els.treasureBurstLayer.innerHTML = '';
+        treasureTweens.forEach(function (tw) { if (tw && tw.kill) tw.kill(); });
+        treasureTweens = [];
+
+        const rect = els.waxSealBtn ? els.waxSealBtn.getBoundingClientRect() : null;
+        const originX = rect && rect.width ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
+        const originY = rect && rect.height ? (rect.top + rect.height / 2) : (window.innerHeight / 2);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        // 1. 寶盒開啟金色強光暈
+        const glow = document.createElement('div');
+        glow.className = 'treasure-glow';
+        glow.style.width = '180px';
+        glow.style.height = '180px';
+        glow.style.left = (originX - 90) + 'px';
+        glow.style.top = (originY - 90) + 'px';
+        els.treasureBurstLayer.appendChild(glow);
+        treasureTweens.push(
+          gsap.fromTo(glow,
+            { scale: 0.2, autoAlpha: 0.95 },
+            { scale: 4.5, autoAlpha: 0, duration: 1.85, ease: 'power2.out' }
+          )
+        );
+
+        // 2. 46 枚黃澄澄立體翻轉金色錢幣從寶盒中心噴向整個螢幕（總長 2.5 秒）
+        const symbols = ['$', '★', '✦', '¥', '福'];
+        const coinCount = 46;
+        for (let i = 0; i < coinCount; i++) {
+          const coin = document.createElement('div');
+          coin.className = 'gold-coin';
+          const size = 20 + Math.round(Math.random() * 18);
+          coin.style.width = size + 'px';
+          coin.style.height = size + 'px';
+          coin.style.fontSize = Math.round(size * 0.48) + 'px';
+          coin.style.left = (originX - size / 2) + 'px';
+          coin.style.top = (originY - size / 2) + 'px';
+          coin.textContent = symbols[i % symbols.length];
+          els.treasureBurstLayer.appendChild(coin);
+
+          // 均勻散佈到整個螢幕四面八方
+          const targetX = (Math.random() * vw) - originX;
+          const targetY = (Math.random() * vh) - originY;
+          const midX = targetX * 0.45 + (Math.random() - 0.5) * 80;
+          const midY = Math.min(targetY * 0.35, -75 - Math.random() * 145);
+          const delay = Math.random() * 0.34;
+
+          const cTl = gsap.timeline({ delay: delay });
+          cTl
+            .fromTo(coin,
+              { x: 0, y: 0, scale: 0.25, autoAlpha: 0, rotation: 0, rotationY: 0 },
+              {
+                x: midX,
+                y: midY,
+                scale: 1.05 + Math.random() * 0.25,
+                autoAlpha: 1,
+                rotation: (Math.random() - 0.5) * 280,
+                rotationY: 360 + Math.random() * 360,
+                duration: 0.78,
+                ease: 'power2.out'
+              }
+            )
+            .to(coin, {
+              x: targetX,
+              y: targetY + 52,
+              scale: 0.85,
+              rotation: (Math.random() - 0.5) * 720,
+              rotationY: 720 + Math.random() * 540,
+              duration: 1.32,
+              ease: 'power1.inOut'
+            })
+            .to(coin, {
+              autoAlpha: 0,
+              scale: 0.45,
+              duration: 0.36,
+              ease: 'power1.in'
+            }, '-=0.32');
+          treasureTweens.push(cTl);
+        }
+
+        // 3. 30 顆亮晶晶金星閃光伴隨金幣灑滿螢幕（總長 2.5 秒）
+        for (let j = 0; j < 30; j++) {
+          const glint = document.createElement('div');
+          glint.className = 'gold-glint';
+          glint.textContent = j % 2 === 0 ? '✦' : '✨';
+          glint.style.fontSize = (12 + Math.round(Math.random() * 14)) + 'px';
+          glint.style.left = originX + 'px';
+          glint.style.top = originY + 'px';
+          els.treasureBurstLayer.appendChild(glint);
+
+          const gx = (Math.random() * vw) - originX;
+          const gy = (Math.random() * vh) - originY;
+          treasureTweens.push(
+            gsap.fromTo(glint,
+              { x: 0, y: 0, scale: 0.2, autoAlpha: 0, rotation: 0 },
+              {
+                x: gx,
+                y: gy,
+                scale: 1.25,
+                autoAlpha: 1,
+                rotation: 210,
+                duration: 1.72 + Math.random() * 0.45,
+                delay: Math.random() * 0.3,
+                ease: 'power2.out',
+                onComplete: function () {
+                  gsap.to(glint, { autoAlpha: 0, scale: 0.3, duration: 0.28 });
+                }
+              }
+            )
+          );
+        }
       }
 
       function spawnParticles(colors) {
@@ -576,14 +906,41 @@
         els.opacityReadout.textContent = state.opacity + '%';
       }
 
-      function renderThemeButtons() {
-        els.themeButtons.innerHTML = Object.keys(THEMES).map(function (k) {
-          const t = THEMES[k];
-          const active = state.themeId === k;
-          return '<button type="button" data-theme-id="' + k + '" class="px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ' +
-            (active ? 'bg-amber-400 text-slate-950 border-amber-300 shadow' : 'bg-white/5 hover:bg-white/15 text-white border-white/15') + '">' +
-            t.label + '</button>';
+      function renderCardGallery() {
+        if (!els.cardGalleryGrid) return;
+        const normCurrent = convertDriveUrl(state.customBgUrl);
+        els.cardGalleryGrid.innerHTML = CLOUD_PRESETS.map(function (p) {
+          const isActive = (state.activePresetId && state.activePresetId === p.id) || (normCurrent && convertDriveUrl(p.url) === normCurrent);
+          const thumbSrc = convertDriveUrl(p.url);
+          return (
+            '<button type="button" data-preset-id="' + escapeHtml(p.id) + '" ' +
+              'class="group relative rounded-xl overflow-hidden border text-left transition cursor-pointer focus:outline-none ' +
+              (isActive ? 'border-amber-300 ring-2 ring-amber-400/90 shadow-lg scale-[1.02]' : 'border-white/15 hover:border-amber-300/60 opacity-90 hover:opacity-100') + '">' +
+              '<div class="relative aspect-[3/4] w-full bg-slate-800 overflow-hidden">' +
+                '<img src="' + escapeHtml(thumbSrc) + '" data-fallback-theme="' + escapeHtml(p.themeId) + '" loading="lazy" referrerpolicy="no-referrer" alt="' + escapeHtml(p.label) + '" class="gallery-thumb-img w-full h-full object-cover transition duration-300 group-hover:scale-105">' +
+                '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-1.5 pt-5 pb-1.5">' +
+                  '<div class="text-[11px] font-extrabold text-white leading-tight truncate">' + escapeHtml(p.label) + '</div>' +
+                  '<div class="text-[9px] text-amber-200/90 font-semibold">' + escapeHtml(p.tag) + '</div>' +
+                '</div>' +
+                (isActive ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black shadow">使用中</span>' : '') +
+              '</div>' +
+            '</button>'
+          );
         }).join('');
+
+        // 縮圖破圖自動備援為該主題內建 SVG，絕不顯示破圖符號
+        els.cardGalleryGrid.querySelectorAll('.gallery-thumb-img').forEach(function (img) {
+          img.addEventListener('error', function () {
+            const tid = img.getAttribute('data-fallback-theme') || 'birthday';
+            const fallback = (THEMES[tid] || THEMES.birthday).bg;
+            if (img.src !== fallback) img.src = fallback;
+          });
+        });
+
+        if (els.activeCardPill) {
+          const cur = findPresetById(state.activePresetId);
+          els.activeCardPill.textContent = cur ? cur.label : ((THEMES[state.themeId] || THEMES.birthday).label + '（自訂）');
+        }
       }
 
       function applyVisuals() {
@@ -595,6 +952,9 @@
         els.envRecipient.textContent = state.name || '貴賓';
 
         const bgSrc = state.customBgUrl ? convertDriveUrl(state.customBgUrl) : t.bg;
+        state.bgFallbackActive = !state.customBgUrl;
+        if (els.bgFallbackBadge) els.bgFallbackBadge.classList.toggle('hidden', !!state.customBgUrl);
+        els.cardBgImg.dataset.fallbackUsed = '0';
         els.cardBgImg.src = bgSrc;
         els.cardHero.classList.remove('items-start', 'items-center', 'items-end', 'pt-4', 'pb-28', 'sm:pt-5', 'sm:pb-32', 'py-4', 'pb-5', 'pt-24');
         if (state.textPosition === 'bottom') {
@@ -625,18 +985,34 @@
         els.cardNamePill.style.borderColor = nameBorder;
         els.cardNamePill.style.color = nameText;
 
-        els.cardTitle.textContent = state.title;
+        function formatTitleWithEmojiSpans(rawTitle) {
+          const chars = Array.from(String(rawTitle || ''));
+          return chars.map(function (ch) {
+            const isEmoji = /\p{Extended_Pictographic}/u.test(ch);
+            if (isEmoji) {
+              return '<span class="title-emoji inline-block" style="transform-origin:center center;">' + escapeHtml(ch) + '</span>';
+            }
+            return escapeHtml(ch);
+          }).join('');
+        }
+        function formatLineAsCharSpans(rawLine) {
+          const chars = Array.from(String(rawLine || ''));
+          return chars.map(function (ch) {
+            if (ch === ' ') return '<span class="char-anim inline-block">&nbsp;</span>';
+            return '<span class="char-anim inline-block">' + escapeHtml(ch) + '</span>';
+          }).join('');
+        }
+        els.cardTitle.innerHTML = formatTitleWithEmojiSpans(state.title);
         els.cardTitle.style.color = titleCol;
-        els.cardLine1.textContent = state.line1;
-        els.cardLine2.textContent = state.line2;
-        els.cardLine3.textContent = state.line3;
+        els.cardLine1.innerHTML = formatLineAsCharSpans(state.line1);
+        els.cardLine2.innerHTML = formatLineAsCharSpans(state.line2);
+        els.cardLine3.innerHTML = formatLineAsCharSpans(state.line3);
         els.cardLine1.style.color = bodyCol;
         els.cardLine2.style.color = bodyCol;
         els.cardLine3.style.color = bodyCol;
         els.cardSignature.textContent = state.sig;
         els.cardSignature.style.color = titleCol;
         els.cardSignature.style.borderColor = nameBorder;
-        if (els.cardFooterHint) els.cardFooterHint.textContent = state.footerHint || '點擊上方按鈕，即可直接開啟您的專屬電子禮券';
 
         const list = (Array.isArray(state.vouchers) && state.vouchers.length > 0)
           ? state.vouchers
@@ -677,10 +1053,87 @@
           .to(els.waxSealBtn, { scale: 1.09, duration: 0.75, repeat: -1, yoyo: true, ease: 'sine.inOut' }, '-=0.1');
       }
 
+      function addCardChoreographyToTimeline(tl, startAt) {
+        // 先預設隱藏待逐段進場的元素（底圖保持靜態呈現，不對右下角意象圖做動畫）
+        gsap.set(els.cardNameWrap, { autoAlpha: 0, y: 10 });
+        gsap.set(els.cardTitle, { autoAlpha: 0, scale: 0.08, transformOrigin: 'center center' });
+        gsap.set('.char-anim', { autoAlpha: 0, y: 6, scale: 0.88 });
+        if (els.cardReminderBox) gsap.set(els.cardReminderBox, { autoAlpha: 0, y: 12, scale: 0.96 });
+        gsap.set('.reminder-para-item', { autoAlpha: 0, y: 10 });
+        gsap.set('.card-post-item', { autoAlpha: 0, y: 14 });
+
+        // 2. 客戶姓名膠囊進場
+        tl.to(els.cardNameWrap, { autoAlpha: 1, y: 0, duration: 0.32, ease: 'power2.out' }, startAt);
+
+        // 3. 主標題原地從小點放大到完整尺寸
+        tl.to(els.cardTitle, {
+          autoAlpha: 1,
+          scale: 1,
+          duration: 0.65,
+          ease: 'back.out(1.6)'
+        }, '+=0.06');
+
+        // 4. 標題中的 Emoji 原地閃爍 2 次
+        if (els.cardTitle.querySelector('.title-emoji')) {
+          tl.to('#card-title-text .title-emoji', {
+            scale: 1.48,
+            autoAlpha: 0.25,
+            duration: 0.16,
+            yoyo: true,
+            repeat: 3,
+            ease: 'power1.inOut'
+          });
+        }
+
+        // 5. 主標題動畫結束後，三行祝福內文一字接一字出現
+        if (document.querySelector('.char-anim')) {
+          tl.to('.char-anim', {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.16,
+            stagger: 0.045,
+            ease: 'power2.out'
+          }, '+=0.05');
+        }
+
+        // 6. 貼心使用小提醒：外框與「貼心使用小提醒」標題先一次出現
+        if (els.cardReminderBox) {
+          tl.to(els.cardReminderBox, {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.38,
+            ease: 'power2.out'
+          }, '+=0.08');
+        }
+
+        // 7. 貼心使用小提醒下方文字分段落依序出現
+        if (document.querySelector('.reminder-para-item')) {
+          tl.to('.reminder-para-item', {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.42,
+            stagger: 0.36,
+            ease: 'power2.out'
+          }, '+=0.14');
+        }
+
+        // 8. 分隔線、署名與禮券按鈕依序柔和呈現
+        tl.to('.card-post-item', {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.4,
+          stagger: 0.11,
+          ease: 'power2.out'
+        }, '+=0.12');
+      }
+
       function openEnvelopeAndRevealCard() {
         if (state.opened) return;
         state.opened = true;
         cleanupAnimations();
+        playGoldenTreasureSound();
         const t = THEMES[state.themeId] || THEMES.birthday;
 
         if (!hasGsap()) {
@@ -693,10 +1146,13 @@
           els.envelopeStage.classList.add('hidden');
           els.cardShell.classList.remove('hidden');
           gsap.set(els.cardShell, { autoAlpha: 1, y: 0, scale: 1 });
-          gsap.set('.card-anim-item', { autoAlpha: 1, y: 0 });
+          gsap.set([els.cardNameWrap, els.cardTitle, '.char-anim', els.cardReminderBox, '.reminder-para-item', '.card-post-item'], { autoAlpha: 1, y: 0, scale: 1 });
         });
 
         mm.add('(prefers-reduced-motion: no-preference)', function () {
+          // 立即觸發 2.5 秒黃金寶盒金幣散滿全螢幕動畫（與 2.5 秒亮晶晶音效同步）
+          launchGoldenCoinBurst();
+
           activeTimeline = gsap.timeline({
             onComplete: function () {
               if (state.isClientMode && els.clientReplayBar) els.clientReplayBar.classList.remove('hidden');
@@ -711,24 +1167,24 @@
             }
           });
 
+          // 0.0s ~ 2.5s：蠟封綻放、寶盒上蓋掀開、金色錢幣與金光散滿全螢幕，滿 2.5 秒後正式打開賀卡封面
           activeTimeline
-            .to(els.waxSealBtn, { scale: 1.25, rotation: 18, autoAlpha: 0, duration: 0.32, ease: 'power2.in' })
-            .to(els.envFlap, { rotationX: -165, duration: 0.55, ease: 'power3.inOut' }, '-=0.1')
-            .to(els.envelopeStage, { y: 40, autoAlpha: 0, scale: 0.9, duration: 0.38, ease: 'power2.in' }, '-=0.15')
+            .to(els.waxSealBtn, { scale: 1.38, rotation: 24, autoAlpha: 0, duration: 0.38, ease: 'back.in(1.4)' }, 0)
+            .to(els.envFlap, { rotationX: -165, duration: 0.72, ease: 'power3.inOut' }, 0.12)
+            .to(els.envelopeStage, { y: 40, autoAlpha: 0, scale: 0.9, duration: 0.45, ease: 'power2.in' }, 2.05)
             .add(function () {
+              if (els.treasureBurstLayer) els.treasureBurstLayer.innerHTML = '';
               els.envelopeStage.classList.add('hidden');
               els.cardShell.classList.remove('hidden');
               spawnParticles(t.particleColors);
-            })
+            }, 2.5)
             .fromTo(els.cardShell,
-              { y: 48, scale: 0.9, autoAlpha: 0 },
-              { y: 0, scale: 1, autoAlpha: 1, duration: 0.65, ease: 'back.out(1.35)' }
+              { y: 44, scale: 0.92, autoAlpha: 0 },
+              { y: 0, scale: 1, autoAlpha: 1, duration: 0.55, ease: 'back.out(1.3)' },
+              2.52
             )
-            .fromTo('.card-anim-item',
-              { y: 18, autoAlpha: 0 },
-              { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.09, ease: 'power2.out' },
-              '-=0.3'
-            );
+            .addLabel('cardReady');
+          addCardChoreographyToTimeline(activeTimeline, 'cardReady');
         });
       }
 
@@ -743,6 +1199,7 @@
 
         activeTimeline = gsap.timeline({
           onComplete: function () {
+            if (state.isClientMode && els.clientReplayBar) els.clientReplayBar.classList.remove('hidden');
             pulseTween = gsap.to("#card-vouchers-container .voucher-cta", {
               scale: 1.03,
               boxShadow: '0 0 22px rgba(251, 191, 36, 0.65)',
@@ -754,27 +1211,62 @@
           }
         });
         activeTimeline
-          .fromTo(els.cardShell, { y: 30, scale: 0.94, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.55, ease: 'back.out(1.25)' })
-          .fromTo('.card-anim-item', { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.08, ease: 'power2.out' }, '-=0.25');
+          .fromTo(els.cardShell, { scale: 0.96, autoAlpha: 0.6 }, { scale: 1, autoAlpha: 1, duration: 0.3, ease: 'power2.out' })
+          .addLabel('cardReady');
+        addCardChoreographyToTimeline(activeTimeline, 'cardReady');
       }
 
-      // 事件綁定
-      els.themeButtons.addEventListener('click', function (e) {
-        const btn = e.target.closest('button[data-theme-id]');
-        if (!btn) return;
-        const id = btn.dataset.themeId;
-        if (!THEMES[id]) return;
-        state.themeId = id;
-        state.title = THEMES[id].title;
-        state.line1 = THEMES[id].line1;
-        state.line2 = THEMES[id].line2;
-        state.line3 = THEMES[id].line3;
-        renderThemeButtons();
-        syncInputsFromState();
-        applyVisuals();
-        if (state.opened) playCardOnlyAnimation();
-        else playEnvelopeIntro();
-      });
+      // 主卡片底圖與右下角意象層破圖自動備援（雲端圖無法讀取時自動切換為內建主題 SVG，確保畫面零破圖）
+      if (els.cardBgImg) {
+        els.cardBgImg.addEventListener('error', function () {
+          if (els.cardBgImg.dataset.fallbackUsed === '1') return;
+          els.cardBgImg.dataset.fallbackUsed = '1';
+          const t = THEMES[state.themeId] || THEMES.birthday;
+          state.bgFallbackActive = true;
+          els.cardBgImg.src = t.bg;
+          if (els.bgFallbackBadge) els.bgFallbackBadge.classList.remove('hidden');
+        });
+        els.cardBgImg.addEventListener('load', function () {
+          if (els.cardBgImg.dataset.fallbackUsed !== '1' && state.customBgUrl) {
+            state.bgFallbackActive = false;
+            if (els.bgFallbackBadge) els.bgFallbackBadge.classList.add('hidden');
+          }
+        });
+      }
+
+      // 事件綁定：單一多圖片縮圖選擇框（點選即切換底圖、配色與該卡獨立記憶文案）
+      if (els.cardGalleryGrid) {
+        els.cardGalleryGrid.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-preset-id]');
+          if (!btn) return;
+          const p = findPresetById(btn.dataset.presetId);
+          if (!p) return;
+          state.activePresetId = p.id;
+          state.customBgUrl = p.url;
+          if (THEMES[p.themeId]) {
+            state.themeId = p.themeId;
+          }
+          state.title = p.title;
+          state.line1 = p.line1;
+          state.line2 = p.line2;
+          state.line3 = p.line3;
+          renderCardGallery();
+          syncInputsFromState();
+          applyVisuals();
+          if (state.opened) playCardOnlyAnimation();
+          else playEnvelopeIntro();
+        });
+      }
+
+      if (els.btnClearBg) {
+        els.btnClearBg.addEventListener('click', function () {
+          state.customBgUrl = '';
+          state.activePresetId = '';
+          renderCardGallery();
+          syncInputsFromState();
+          applyVisuals();
+        });
+      }
 
       els.envelopeStage.addEventListener('click', openEnvelopeAndRevealCard);
       document.getElementById('btn-replay-envelope').addEventListener('click', playEnvelopeIntro);
@@ -783,12 +1275,26 @@
         const hidden = els.editorPanel.classList.toggle('hidden');
         els.stageCol.className = hidden ? 'lg:col-span-12 flex flex-col items-center justify-center' : 'lg:col-span-7 flex flex-col items-center justify-center';
       });
+      if (els.btnToggleSound) {
+        els.btnToggleSound.addEventListener('click', function () {
+          state.soundEnabled = !state.soundEnabled;
+          els.btnToggleSound.textContent = state.soundEnabled ? '🔊 音效開' : '🔇 靜音';
+          els.btnToggleSound.classList.toggle('opacity-60', !state.soundEnabled);
+        });
+      }
 
       function bindLiveInput(el, key, isNumber) {
         el.addEventListener('input', function () {
           state[key] = isNumber ? Number(el.value) : el.value;
-          if (['title', 'line1', 'line2', 'line3'].indexOf(key) >= 0 && THEMES[state.themeId]) {
-            THEMES[state.themeId][key] = state[key];
+          if (['title', 'line1', 'line2', 'line3'].indexOf(key) >= 0) {
+            const activeCard = findPresetById(state.activePresetId);
+            if (activeCard) activeCard[key] = state[key];
+            if (THEMES[state.themeId]) THEMES[state.themeId][key] = state[key];
+          }
+          if (key === 'customBgUrl') {
+            const matched = findPresetByBgUrl(state.customBgUrl);
+            state.activePresetId = matched ? matched.id : '';
+            renderCardGallery();
           }
           if (key === 'opacity') els.opacityReadout.textContent = state.opacity + '%';
           applyVisuals();
@@ -871,7 +1377,17 @@
               line3: THEMES[tid].line3
             };
           });
+          const cardTexts = {};
+          CLOUD_PRESETS.forEach(function (p) {
+            cardTexts[p.id] = {
+              title: p.title,
+              line1: p.line1,
+              line2: p.line2,
+              line3: p.line3
+            };
+          });
           const configPayload = {
+            activePresetId: state.activePresetId,
             themeId: state.themeId,
             name: state.name,
             sig: state.sig,
@@ -887,7 +1403,8 @@
             textPosition: state.textPosition,
             textTheme: state.textTheme,
             opacity: state.opacity,
-            themeTexts: themeTexts
+            themeTexts: themeTexts,
+            cardTexts: cardTexts
           };
 
           const clone = document.documentElement.cloneNode(true);
@@ -898,6 +1415,8 @@
           // 清理動態執行期節點，確保另存後的檔案打開是乾淨初始狀態
           const pLayer = clone.querySelector('#particle-layer');
           if (pLayer) pLayer.innerHTML = '';
+          const tLayer = clone.querySelector('#treasure-burst-layer');
+          if (tLayer) tLayer.innerHTML = '';
           const toastNode = clone.querySelector('#save-toast');
           if (toastNode) { toastNode.classList.add('hidden'); toastNode.textContent = ''; }
           const copyStatusNode = clone.querySelector('#copy-status');
@@ -910,7 +1429,7 @@
           if (flapNode) flapNode.removeAttribute('style');
           const waxNode = clone.querySelector('#wax-seal-btn');
           if (waxNode) waxNode.removeAttribute('style');
-          clone.querySelectorAll('.card-anim-item').forEach(function (n) { n.removeAttribute('style'); });
+          clone.querySelectorAll('.card-post-item, .reminder-para-item, .char-anim, #card-name-wrap, #card-title-text').forEach(function (n) { n.removeAttribute('style'); });
 
           const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
           const filename = getCurrentHtmlFilename();
@@ -935,33 +1454,6 @@
       }
 
       // 初始化
-      function renderCloudPresets() {
-        if (!els.cloudPresetButtons) return;
-        els.cloudPresetButtons.innerHTML = CLOUD_PRESETS.map(function (p, i) {
-          const active = state.customBgUrl === p.url;
-          return '<button type="button" data-cloud-idx="' + i + '" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ' +
-            (active ? 'bg-sky-400 text-slate-950 border-sky-200 shadow' : 'bg-white/5 hover:bg-white/15 text-slate-100 border-white/15') + '">' +
-            p.label + '</button>';
-        }).join('');
-      }
-      if (els.cloudPresetButtons) {
-        els.cloudPresetButtons.addEventListener('click', function (e) {
-          const btn = e.target.closest('button[data-cloud-idx]');
-          if (!btn) return;
-          const p = CLOUD_PRESETS[Number(btn.dataset.cloudIdx)];
-          if (!p) return;
-          state.customBgUrl = p.url;
-          if (THEMES[p.themeId]) {
-            state.themeId = p.themeId;
-            const t = THEMES[p.themeId];
-            state.title = t.title; state.line1 = t.line1; state.line2 = t.line2; state.line3 = t.line3;
-          }
-          renderThemeButtons();
-          renderCloudPresets();
-          syncInputsFromState();
-          applyVisuals();
-        });
-      }
       if (els.btnClientReplay) {
         els.btnClientReplay.addEventListener('click', function () {
           playEnvelopeIntro();
@@ -994,8 +1486,7 @@
         document.title = (state.name ? state.name + ' 的專屬動態禮券賀卡' : '專屬動態禮券賀卡');
       }
 
-      renderThemeButtons();
-      renderCloudPresets();
+      renderCardGallery();
       syncInputsFromState();
       applyVisuals();
       playEnvelopeIntro();
